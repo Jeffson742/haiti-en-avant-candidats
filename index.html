@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#071229">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='16' fill='%23071229'/%3E%3Crect y='16' width='32' height='16' fill='%23ff6a2a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css?v=59d7460318">
-<link rel="stylesheet" href="graphes.css?v=ce29eb61ca">
+<link rel="stylesheet" href="graphes.css?v=a03dab572e">
 </head>
 <body>
 <a class="skip" href="#resultats">Aller aux résultats</a>
@@ -65,24 +65,24 @@
 <section class="wrap block" id="graphes">
   <h2>Les partis en graphes</h2>
   <p>Ces chiffres viennent de la liste du CEP du 27 décembre 2026 et ne mesurent pas les intentions de vote.</p>
-  <div class="g-tete" id="g-haut"><h3>Combien de candidats agréés à la députation, département par département ?</h3><button class="png" type="button" data-png="courbe">Télécharger en PNG</button></div>
+  <div class="g-tete" id="g-haut"><h3>Combien de candidats agréés à la députation, département par département ?</h3><div class="png-outils"><button class="png" type="button" data-imprimer="courbe">Imprimer</button><button class="png" type="button" data-png="courbe">Télécharger en PNG</button></div></div>
   <p id="g-lire"></p>
   <label class="g-choix">Parti à suivre, en orange<select id="g-parti"></select></label>
   <p id="g-phrase"></p>
   <div id="g-lecture"></div>
   <div id="g-courbe"></div>
   <div class="g-bas"><p id="g-note"></p><button id="g-voir" type="button"></button></div>
-  <div class="g-tete g-tous"><h3 id="g-nb" role="status"></h3><button class="png" type="button" data-png="partis">Télécharger en PNG</button></div>
+  <div class="g-tete g-tous"><h3 id="g-nb" role="status"></h3><div class="png-outils"><button class="png" type="button" data-imprimer="partis">Imprimer</button><button class="png" type="button" data-png="partis">Télécharger en PNG</button></div></div>
   <p>Part des candidats agréés parmi ceux dont le statut est connu, et écart avec la moyenne de tous les partis (<span id="g-moy"></span>). Touchez un parti pour suivre sa courbe.</p>
   <div class="g-outils"><label>Chercher un parti<input id="g-q" type="search" placeholder="Sigle ou nom" autocomplete="off" spellcheck="false"></label><label>Trier<select id="g-tri"><option value="n">Par inscrits</option><option value="a">Par agréés</option><option value="v">Par part d'agréés</option><option value="nom">Par nom</option></select></label></div>
   <div id="valeurs" class="valeurs" role="group" aria-label="Choisir un parti"></div>
-  <div class="g-tete g-tous"><h3>Chiffres par département</h3><button class="png" type="button" data-png="tableau">Télécharger en PNG</button></div>
+  <div class="g-tete g-tous"><h3>Chiffres par département</h3><div class="png-outils"><button class="png" type="button" data-imprimer="tableau">Imprimer</button><button class="png" type="button" data-png="tableau">Télécharger en PNG</button></div></div>
   <p>Nombre de candidats à la députation agréés de chaque parti dans chaque département, du plus grand total au plus petit.</p>
   <div class="tbl g-chiffres" tabindex="0" role="region" aria-label="Candidats agréés à la députation par département"><table id="g-table"></table></div>
 </section>
 
 <section class="wrap block" id="departements">
-  <div class="g-tete"><h2>Par département</h2><button class="png" type="button" data-png="departements">Télécharger en PNG</button></div>
+  <div class="g-tete"><h2>Par département</h2><div class="png-outils"><button class="png" type="button" data-imprimer="departements">Imprimer</button><button class="png" type="button" data-png="departements">Télécharger en PNG</button></div></div>
   <p id="deps-txt">Sénat et députation. Choisissez un département pour filtrer la recherche.</p>
   <div class="legend"><span class="k A">Agréés</span><span class="k B">Non agréés</span><span class="k C">Pas trouvés</span></div>
   <div id="deps"></div>
@@ -104,7 +104,7 @@
 <dialog id="fiche" aria-labelledby="f-nom"><div id="fiche-body"></div></dialog>
 <div id="toast" role="status"></div>
 <script src="graphes.js?v=ed83e54c50" defer></script>
-<script src="images.js?v=7546a36637" defer></script>
+<script src="images.js?v=f0756523ee" defer></script>
 <script src="app.js?v=ad98343aef" defer></script>
 <noscript>Ce site a besoin de JavaScript pour la recherche.</noscript>
 </body>

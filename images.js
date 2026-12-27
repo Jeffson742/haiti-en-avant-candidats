@@ -77,4 +77,18 @@ async function telecharger(quoi, bouton) {
   } catch (e) { console.error(e); toast('L\'image n\'a pas pu être créée'); }
   bouton.disabled = false;
 }
+/* Impression : seule l'image du segment part à l'imprimante, sur une page, dans le sens qui lui va. */
+async function imprimer(quoi, bouton) {
+  bouton.disabled = true;
+  try {
+    await document.fonts?.ready; const c = IMAGES[quoi](), large = c.width / c.height > 1.35, b = await new Promise((ok, ko) => c.toBlob(x => x ? ok(x) : ko(Error('image vide')), 'image/png'));
+    $('#impression')?.remove();
+    const img = el('img', { src: URL.createObjectURL(b), alt: '' }), z = el('div', { id: 'impression', className: large ? 'large' : '' }, el('style', { textContent: `@page{size:${large ? 'landscape' : 'portrait'};margin:10mm}` }), img);
+    document.body.append(z); await img.decode(); document.body.classList.add('imprime');
+    addEventListener('afterprint', () => setTimeout(() => { document.body.classList.remove('imprime'); z.remove(); URL.revokeObjectURL(img.src); }, 1000), { once: true });
+    window.print();
+  } catch (e) { console.error(e); document.body.classList.remove('imprime'); $('#impression')?.remove(); toast('L\'impression n\'a pas pu être lancée'); }
+  bouton.disabled = false;
+}
+document.querySelectorAll('[data-imprimer]').forEach(b => b.onclick = () => imprimer(b.dataset.imprimer, b));
 document.querySelectorAll('[data-png]').forEach(b => b.onclick = () => telecharger(b.dataset.png, b));
