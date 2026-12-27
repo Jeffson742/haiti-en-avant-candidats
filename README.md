@@ -1,4 +1,4 @@
-# Haïti en Avant : candidats 2027
+# Élection 2027 : les candidats en Haïti
 
 Recherche parmi les candidats aux élections haïtiennes de 2027 : présidence, Sénat et députation.
 
