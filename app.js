@@ -237,7 +237,7 @@ function renderDeps() {
     const bar = el('span', { className: 'bar' }, ...['A', 'B', 'C'].filter(n).map(s => { const i = el('i', { className: s, title: `${STAT[s]} : ${n(s)}` }); i.style.flex = n(s); return i; }));
     bar.setAttribute('aria-hidden', 'true');
     return el('button', { type: 'button', className: 'dep', onclick: () => { const g = enAvant(); clear(); if (g) state.parti.add(EA); state.dep.add(d); render(); $('#resultats').scrollIntoView(); } },
-      el('b', { textContent: title(d) }), bar, el('small', { textContent: `${n('A')} agréés sur ${l.length} inscrits` }));
+      el('b', { textContent: title(d) }), bar, el('small', { textContent: `${n('A')} agréé${n('A') > 1 ? 's' : ''} sur ${l.length} inscrits` }));
   }));
 }
 /* Communes propres à la circonscription (une commune partagée ramènerait aussi la voisine). */
@@ -270,7 +270,7 @@ function filters(open) { $('#filtres').classList.toggle('open', open); document.
 
 async function start() {
   try {
-    const get = f => fetch(f).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
+    const get = f => fetch(f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
     const [d, k] = await Promise.all([get('data/candidats.json'), get('data/causes.json').catch(() => ({}))]);
     ALL = d.candidats; CAUSES = k;
   } catch { $('#count').textContent = 'Les données n\'ont pas pu être chargées. Rechargez la page.'; return; }
@@ -279,7 +279,8 @@ async function start() {
     c._s = c.nom + ' ' + c.prenom; c._n = norm(c._s).split(' ');
     c._t = ' ' + norm([c.prenom, c.nom, c.dep, c.circ, c.com.join(' '), c.parti, c.sigle, c.sigle.replace(/\./g, '')].join(' '));
   }
-  buildFacets(); buildPoints(); loadUrl(); render(); demarrerGraphes();
+  buildFacets(); buildPoints(); loadUrl(); render();
+  try { demarrerGraphes(); } catch (e) { console.error(e); $('#valeurs').textContent = 'Les graphes n\'ont pas pu être chargés. Rechargez la page.'; }
   const f0 = ALL.find(c => c.id === new URLSearchParams(FICHE).get('fiche')); if (f0) openFiche(f0);
   $('#fiche').addEventListener('close', () => { fid = ''; saveUrl(); });
   $('#chercher').onclick = () => { $('#recherche').scrollIntoView(); $('#q').focus({ preventScroll: true }); $('#q').select(); };
