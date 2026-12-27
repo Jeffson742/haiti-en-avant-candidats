@@ -14,18 +14,23 @@
 <header class="top">
   <div class="wrap top-row">
     <a class="brand" href="./">Élection <b>2027</b></a>
-    <nav aria-label="Sections"><a href="#recherche">Recherche</a><a href="non-agrees.html">Candidats En Avant</a><a href="#departements">Départements</a><a href="#methode">Méthode</a></nav>
+    <nav aria-label="Sections"><a href="#recherche">Recherche</a><a href="#recherche" data-vue="nous">Candidats En Avant</a><a href="#departements">Départements</a><a href="#methode">Méthode</a></nav>
   </div>
   <div class="wrap hero" id="recherche">
-    <h1>Qui est candidat en 2027&nbsp;?</h1>
-    <p class="lede">Présidence, Sénat et députation : cherchez parmi <span id="n-total">tous les</span> inscrits et voyez qui figure sur la liste préliminaire du CEP.</p>
+    <div class="hero-txt">
+    <div class="vues" role="group" aria-label="Choisir les candidats"><button type="button" data-vue="tous">Tous les partis</button><button type="button" data-vue="nous">En Avant pour Haïti</button></div>
+    <h1 id="titre">Qui est candidat en 2027&nbsp;?</h1>
+    <p class="lede" id="lede">Présidence, Sénat et députation : cherchez parmi <span id="n-total">tous les</span> inscrits et voyez qui figure sur la liste préliminaire du CEP.</p>
     <div class="searchbox">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       <label class="sr" for="q">Rechercher un candidat, une commune ou un parti</label>
-      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Nom, commune, parti ou sigle">
+      <input id="q" type="search" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Nom, commune, parti ou sigle">
       <kbd aria-hidden="true">/</kbd>
+      <div id="sugg" class="sugg" role="listbox" aria-label="Suggestions" hidden></div>
     </div>
     <div class="status-tabs" id="tabs" role="group" aria-label="Filtrer par statut"></div>
+    </div>
+    <div class="nuage" id="nuage" hidden><div id="points" aria-hidden="true"></div><p id="bulle">Un point par candidat. Touchez-en un pour ouvrir sa fiche.</p></div>
   </div>
 </header>
 
@@ -39,24 +44,27 @@
     <div class="toolbar">
       <p id="count" role="status" aria-live="polite">Chargement…</p>
       <div class="tools">
+        <button id="chercher" type="button">Rechercher</button>
         <button class="open-filters" type="button">Filtres<span id="nf"></span></button>
         <label class="sr" for="tri">Trier</label>
         <select id="tri"><option value="lieu">Par lieu</option><option value="nom">Par nom</option><option value="parti">Par parti</option><option value="statut">Par statut</option></select>
         <button id="csv" type="button">Exporter CSV</button>
         <button id="share" type="button">Copier le lien</button>
+        <button id="imp" type="button">Imprimer</button>
       </div>
     </div>
+    <div id="sens"></div>
     <div id="chips" class="chips"></div>
     <div id="notice"></div>
-    <ol id="list" class="list"></ol>
+    <ol id="list" class="list"><li class="os" aria-hidden="true"></li><li class="os" aria-hidden="true"></li><li class="os" aria-hidden="true"></li><li class="os" aria-hidden="true"></li><li class="os" aria-hidden="true"></li><li class="os" aria-hidden="true"></li></ol>
     <button id="more" class="more" type="button" hidden>Afficher plus</button>
   </section>
 </main>
 
 <section class="wrap block" id="departements">
   <h2>Par département</h2>
-  <p>Sénat et députation. Choisissez un département pour filtrer la recherche.</p>
-  <div class="legend"><span class="k A">Agréés</span><span class="k B">Absents de la liste</span><span class="k C">Liste non publiée</span></div>
+  <p id="deps-txt">Sénat et députation. Choisissez un département pour filtrer la recherche.</p>
+  <div class="legend"><span class="k A">Agréés</span><span class="k B">Non agréés</span><span class="k C">Pas trouvés</span></div>
   <div id="deps"></div>
 </section>
 
@@ -64,8 +72,8 @@
   <h2>Comment lire ces données</h2>
   <dl class="method">
     <div><dt>Agréé</dt><dd>Le nom figure sur la liste préliminaire publiée par le Conseil électoral provisoire (CEP) le 27 décembre 2026.</dd></div>
-    <div><dt>Absent de la liste</dt><dd>La personne est inscrite, mais son nom ne figure pas sur la liste des agréés. Ce n'est pas une liste officielle de rejets&nbsp;: elle vient de la comparaison entre les inscrits et les agréés.</dd></div>
-    <div><dt>Liste non publiée</dt><dd>Le PDF des députés ne contient pas la page de 19 circonscriptions. On ne sait pas si leurs inscrits sont agréés.</dd></div>
+    <div><dt>Non agréé</dt><dd>La personne est inscrite et la liste de son lieu est publiée, mais son nom n'y figure pas. Ce n'est pas une liste officielle de rejets&nbsp;: elle vient de la comparaison entre les inscrits et les agréés.</dd></div>
+    <div><dt>Pas trouvé</dt><dd>Le PDF des députés ne contient pas la page de 19 circonscriptions. On ne sait pas si leurs inscrits sont agréés.</dd></div>
     <div><dt>Cause</dt><dd>Le CEP n'a publié aucun motif individuel. Une cause n'est affichée ici que si une source officielle la donne, avec le lien vers cette source.</dd></div>
   </dl>
   <p>La liste est préliminaire et peut changer après les contestations. La liste définitive est attendue le 18 janvier 2027.</p>

@@ -3,38 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>En Avant pour Haïti : agréés, non agréés, pas trouvés</title>
-<meta name="description" content="Le statut de chaque candidat d'En Avant pour Haïti sur la liste préliminaire du CEP.">
-<meta name="theme-color" content="#071229">
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="suivi.css">
+<title>Candidats d'En Avant pour Haïti</title>
+<script>
+const a = new URLSearchParams(location.search), b = new URLSearchParams({ parti: 'En Avant pour Haïti' });
+const s = a.get('statut') || 'B'; if ('ABC'.includes(s)) b.set('statut', s);
+for (const k of ['dep', 'poste', 'q']) if (a.get(k)) b.set(k, a.get(k));
+location.replace('./?' + b);
+</script>
 </head>
-<body>
-<header class="top">
-  <div class="wrap top-row"><a class="brand" href="./">Élection <b>2027</b></a><nav><a href="./">Tous les candidats</a></nav></div>
-  <div class="wrap scene">
-    <div class="intro">
-      <h1>En Avant pour Haïti<br><span id="phrase">Chargement…</span></h1>
-      <p class="lede">Un point par candidat inscrit. Touchez un point pour voir qui c'est.</p>
-      <div id="tabs" class="tabs" role="group" aria-label="Choisir un statut"></div>
-    </div>
-    <div class="nuage"><div id="points" aria-hidden="true"></div><p id="bulle">&nbsp;</p></div>
-  </div>
-</header>
-<main class="wrap">
-  <section class="sens" id="sens" aria-live="polite"></section>
-  <div class="barre">
-    <div class="champ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><label class="sr" for="q">Chercher un candidat</label><input id="q" type="search" placeholder="Nom ou circonscription" autocomplete="off" spellcheck="false"></div>
-    <label class="sr" for="poste">Poste</label><select id="poste"><option value="">Tous les postes</option><option value="P">Présidence</option><option value="S">Sénat</option><option value="D">Députation</option></select>
-    <button id="partager" type="button">Copier le lien</button><button id="csv" type="button">Exporter CSV</button><button id="imp" type="button">Imprimer</button>
-  </div>
-  <div id="deps" class="deps" role="group" aria-label="Filtrer par département"></div>
-  <p id="compte" class="compte" role="status"></p>
-  <ul id="cartes" class="cartes"></ul>
-</main>
-<footer><div class="wrap"><strong>Élection 2027</strong><span>Site sans lien avec le CEP. Liste préliminaire du 27 décembre 2026. En cas de différence, la publication officielle fait foi.</span></div></footer>
-<dialog id="fiche" aria-labelledby="f-nom"><div id="fiche-body"></div></dialog>
-<div id="toast" role="status"></div>
-<script src="suivi.js" defer></script>
-</body>
+<body><p>Cette page fait maintenant partie du <a href="./?parti=En+Avant+pour+Ha%C3%AFti&statut=B">site principal</a>.</p></body>
 </html>

@@ -6,12 +6,19 @@ const nf = new Intl.NumberFormat('fr-FR');
 const POSTE = { P: 'Présidence', S: 'Sénat', D: 'Députation' };
 const CAND = { P: 'Candidat à la présidence', S: 'Candidat au Sénat', D: 'Candidat à la députation' };
 const CANDF = { P: 'Candidate à la présidence', S: 'Candidate au Sénat', D: 'Candidate à la députation' };
-const STAT = { A: 'Agréé', B: 'Absent de la liste', C: 'Liste non publiée' };
+const STAT = { A: 'Agréé', B: 'Non agréé', C: 'Pas trouvé' };
 const SEXE = { M: 'Hommes', F: 'Femmes' };
 const DEPS = ['OUEST', 'SUD-EST', 'NORD', 'NORD-EST', 'ARTIBONITE', 'CENTRE', 'SUD', "GRAND'ANSE", 'NORD-OUEST', 'NIPPES'];
 const PDF = { D: 'https://cephaiti.ht/wp-content/uploads/2026/12/Depute-2027-Preliminaire.pdf', X: 'https://cephaiti.ht/wp-content/uploads/2026/12/NOTE-130-LISTE-PRELIMINAIRE.pdf' };
 const title = s => s.toLowerCase().replace(/(^|[\s\-\/('’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/-(Au|De|Du|Des|La|Le|À|L)(?=[-'])/g, x => x.toLowerCase()).replace(/ (De|Du|Des)(?= )/g, x => x.toLowerCase());
-const stat = c => c.st === 'A' && c.sexe === 'F' ? 'Agréée' : c.st === 'B' && c.sexe === 'F' ? 'Absente de la liste' : STAT[c.st];
+const stat = c => STAT[c.st] + (c.sexe === 'F' ? 'e' : '');
+const EA = 'En Avant pour Haïti';
+const enAvant = () => state.parti.size === 1 && state.parti.has(EA);
+const SENS = {
+  A: ['Agréé : le nom est sur la liste', 'La liste préliminaire du CEP du 27 décembre 2026 peut encore changer après les contestations.', ['oui', 'oui', 'oui']],
+  B: ['Non agréé : la liste est publiée, le nom n\'y est pas', 'Le CEP n\'a donné aucun motif individuel. La liste définitive est attendue le 18 janvier 2027.', ['oui', 'oui', 'non']],
+  C: ['Pas trouvé : la liste n\'est pas publiée', 'Le PDF des députés ne contient pas la page de ces circonscriptions. On ne sait donc pas si ces candidats sont agréés.', ['oui', 'non', 'inc']],
+};
 
 const FACETS = [
   { k: 'poste', t: 'Poste', get: c => [c.poste], label: v => POSTE[v], order: ['P', 'S', 'D'], open: true },
@@ -20,7 +27,7 @@ const FACETS = [
   { k: 'parti', t: 'Parti ou regroupement', get: c => [c.parti], label: v => (SIG[v] ? SIG[v] + ', ' : '') + v, search: 'Chercher un parti ou un sigle', byCount: true },
   { k: 'sexe', t: 'Sexe', get: c => [c.sexe], label: v => SEXE[v], order: ['F', 'M'] },
 ];
-const SIG = {};
+const SIG = {}, FICHE = location.search;
 let ALL = [], CAUSES = {}, shown = 60, view = [];
 const state = { q: '', st: '', tri: 'lieu', poste: new Set(), dep: new Set(), com: new Set(), parti: new Set(), sexe: new Set() };
 
@@ -56,17 +63,76 @@ function sortList(l) {
   return [...l].sort(by[state.tri]);
 }
 
+/* Suggestions : communes, partis et candidats pendant la frappe. */
+let SUG = [], sel = -1;
+function suggest() {
+  const q = norm($('#q').value), box = $('#sugg'); sel = -1; SUG = [];
+  if (q.length > 1) {
+    const hit = s => (' ' + norm(s)).includes(' ' + q), pick = (type, l, n) => SUG.push(...l.slice(0, n).map(x => ({ type, ...x })));
+    const first = l => l.sort((a, b) => norm(b.t).startsWith(q) - norm(a.t).startsWith(q) || a.t.localeCompare(b.t, 'fr'));
+    pick('Commune', first([...new Set(ALL.flatMap(c => c.com))].filter(hit).map(v => ({ t: title(v), go: () => state.com.add(v) }))), 3);
+    pick('Parti', first([...new Set(ALL.map(c => c.parti))].filter(v => hit(v + ' ' + (SIG[v] || ''))).map(v => ({ t: SIG[v] ? `${SIG[v]}, ${v}` : v, go: () => state.parti.add(v) }))), 3);
+    const w = q.split(' '); pick('Candidat', ALL.filter(c => w.every(x => c._n.some(n => n.startsWith(x)))).map(c => ({ t: nameOf(c), s: placeOf(c), c })), 5);
+  }
+  box.replaceChildren(...SUG.map((x, i) => { const o = el('div', { id: 'sg' + i, role: 'option', onmousedown: ev => { ev.preventDefault(); choose(i); } }, el('span', {}, ...hl(x.t), ...(x.s ? [el('small', { textContent: x.s })] : [])), el('em', { textContent: x.type })); return o; }));
+  box.hidden = !SUG.length; $('#q').setAttribute('aria-expanded', !!SUG.length); $('#q').removeAttribute('aria-activedescendant');
+}
+function closeSugg() { $('#sugg').hidden = true; sel = -1; $('#q').setAttribute('aria-expanded', false); $('#q').removeAttribute('aria-activedescendant'); }
+function choose(i) {
+  const x = SUG[i]; closeSugg();
+  if (x.c) return openFiche(x.c);
+  state.q = ''; $('#q').value = ''; x.go(); render(); $('#resultats').scrollIntoView();
+}
+function move(d) {
+  if ($('#sugg').hidden) return; sel = (sel + d + SUG.length + (sel < 0 && d < 0 ? 1 : 0)) % SUG.length;
+  [...$('#sugg').children].forEach((o, i) => o.setAttribute('aria-selected', i === sel)); $('#q').setAttribute('aria-activedescendant', 'sg' + sel);
+}
+/* Le filtre s'applique tout de suite ; seule l'apparition des résultats est animée. */
+function fluid(fn) {
+  fn();
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) for (const q of ['#list', '#sens']) $(q).animate([{ opacity: .35, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
 function render(keep) {
+  document.body.dataset.st = state.st;
   if (!keep) shown = 60;
   const { list: base, fuzzy } = textMatch(ALL, state.q);
   view = sortList(base.filter(c => pass(c)));
   $('#count').textContent = view.length ? `${nf.format(view.length)} candidat${view.length > 1 ? 's' : ''}` : 'Aucun candidat';
-  renderTabs(base); renderFacets(base); renderChips(); renderNotice(fuzzy); renderList(); saveUrl();
+  renderVue(); renderSens(); renderDeps(); renderTabs(base); renderFacets(base); renderChips(); renderNotice(fuzzy); renderList(); saveUrl();
+}
+function preuve(r, c) {
+  const l = !c ? '' : ' : ' + (c.poste === 'D' ? title(c.circ) : c.poste === 'S' ? 'Sénat, ' + title(c.dep) : 'présidence');
+  const t = [['Inscrit au CEP'], ['Liste publiée' + l, 'Liste non publiée' + l], ['Nom sur la liste', 'Nom absent de la liste', 'Présence du nom inconnue']];
+  return el('ul', { className: 'preuve' }, ...r.map((x, i) => el('li', {}, el('i', { className: x, textContent: { oui: '✓', non: '✕', inc: '?' }[x], ariaHidden: 'true' }), el('span', { textContent: t[i][{ oui: 0, non: 1, inc: 2 }[x]] }))));
+}
+function renderSens() {
+  const s = SENS[state.st];
+  $('#sens').replaceChildren(...(s ? [el('div', { className: 'sens' }, el('div', {}, el('h2', { textContent: s[0] }), el('p', { textContent: s[1] })), preuve(s[2]))] : []));
+}
+/* Vue « En Avant » : la même recherche, limitée au parti, avec un point par candidat. */
+let POINTS = [];
+function vue(v) {
+  if (v === 'nous' && !enAvant()) { state.parti.clear(); state.parti.add(EA); }
+  if (v === 'tous') state.parti.delete(EA);
+  fluid(() => render());
+}
+function renderVue() {
+  const n = enAvant(), k = s => POINTS.filter(c => c.st === s).length;
+  document.querySelectorAll('.vues button').forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === (n ? 'nous' : 'tous')));
+  $('#recherche').classList.toggle('duo', n); $('#nuage').hidden = !n;
+  $('#titre').textContent = n ? `${k('A')} agréés sur ${POINTS.length} inscrits` : 'Qui est candidat en 2027\u00a0?';
+  $('#lede').textContent = n ? `En Avant pour Haïti compte aussi ${k('B')} candidats non agréés et ${k('C')} pas trouvés, car leur liste n'est pas publiée.` : `Présidence, Sénat et députation : cherchez parmi les ${nf.format(ALL.length)} inscrits et voyez qui figure sur la liste préliminaire du CEP.`;
+  if (n) { const s = new Set(view); [...$('#points').children].forEach((b, i) => b.classList.toggle('off', !s.has(POINTS[i]))); }
+}
+function buildPoints() {
+  const o = 'ABC', p = 'PSD', def = $('#bulle').textContent;
+  POINTS = ALL.filter(c => c.parti === EA).sort((a, b) => o.indexOf(a.st) - o.indexOf(b.st) || p.indexOf(a.poste) - p.indexOf(b.poste) || DEPS.indexOf(a.dep) - DEPS.indexOf(b.dep));
+  $('#points').append(...POINTS.map((c, i) => { const b = el('button', { type: 'button', className: c.st, tabIndex: -1, onclick: () => openFiche(c), onmouseenter: () => $('#bulle').textContent = `${nameOf(c)}, ${placeOf(c)} : ${stat(c).toLowerCase()}`, onmouseleave: () => $('#bulle').textContent = def }); b.style.setProperty('--i', i); return b; }));
 }
 function renderTabs(base) {
   const b = base.filter(c => pass(c, 'st'));
-  $('#tabs').replaceChildren(...[['', 'Tous'], ['A', 'Agréés'], ['B', 'Absents de la liste'], ['C', 'Liste non publiée']].map(([v, t]) => {
-    const x = el('button', { type: 'button', onclick: () => { state.st = v; render(); } }, t, el('b', { textContent: nf.format(v ? b.filter(c => c.st === v).length : b.length) }));
+  $('#tabs').replaceChildren(...[['', 'Tous'], ['A', 'Agréés'], ['B', 'Non agréés'], ['C', 'Pas trouvés']].map(([v, t]) => {
+    const x = el('button', { type: 'button', onclick: () => fluid(() => { state.st = v; render(); $(`#tabs [data-k="st${v}"]`).focus({ preventScroll: true }); }) }, t, el('b', { textContent: nf.format(v ? b.filter(c => c.st === v).length : b.length) }));
     x.dataset.k = 'st' + v; x.setAttribute('aria-pressed', state.st === v); return x;
   }));
 }
@@ -139,14 +205,17 @@ function renderList() {
   $('#more').hidden = view.length <= shown;
   $('#more').textContent = `Afficher plus (${nf.format(view.length - shown)} restants)`;
 }
+let fid = '';
 function openFiche(c) {
-  const cause = CAUSES[c.id], f = c.sexe === 'F', kids = [];
+  fid = c.id; saveUrl();
+  const cause = CAUSES[c.id], f = c.sexe === 'F', kids = [], pos = view.indexOf(c);
+  const va = (t, d) => el('button', { type: 'button', textContent: t, onclick: () => openFiche(view[(pos + d + view.length) % view.length]) });
   if (c.st === 'A') kids.push(el('h3', { textContent: stat(c) }), el('p', { textContent: `Sur la liste préliminaire du CEP du 27 décembre 2026, page ${c.page}.` }));
   else if (c.st === 'B') {
     kids.push(el('h3', { textContent: 'Cause : ' + (cause?.motif || 'non publiée par le CEP') }));
     if (cause?.source) kids.push(el('p', {}, el('a', { href: /^https:\/\//.test(cause.source) ? cause.source : '#', textContent: 'Voir la source officielle' })));
     kids.push(el('p', { textContent: `${f ? 'Cette candidate est inscrite' : 'Ce candidat est inscrit'}, mais son nom ne figure pas sur la liste préliminaire des agréés. La liste définitive est attendue le 18 janvier 2027.` }));
-  } else kids.push(el('h3', { textContent: 'Statut inconnu' }), el('p', { textContent: `Le CEP n'a pas publié la liste des agréés pour ${title(c.circ)}. ${f ? 'Cette candidate est inscrite' : 'Ce candidat est inscrit'}, sans autre information.` }));
+  } else kids.push(el('h3', { textContent: 'Pas trouvé : statut inconnu' }), el('p', { textContent: `Le CEP n'a pas publié la liste des agréés pour ${title(c.circ)}. ${f ? 'Cette candidate est inscrite' : 'Ce candidat est inscrit'}, sans autre information.` }));
   const fact = (t, v) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v }));
   const go = (t, fn) => el('button', { type: 'button', className: 'link', textContent: t, onclick: () => { $('#fiche').close(); clear(); fn(); render(); $('#resultats').scrollIntoView(); } });
   const act = el('div', { className: 'f-act' });
@@ -156,16 +225,18 @@ function openFiche(c) {
   $('#fiche-body').replaceChildren(
     el('div', { className: 'f-top' }, el('span', { className: 'badge ' + c.st, textContent: stat(c) }), el('button', { type: 'button', ariaLabel: 'Fermer', textContent: '×', onclick: () => $('#fiche').close() })),
     el('h2', { id: 'f-nom', textContent: nameOf(c) }), el('p', { className: 'f-poste', textContent: (f ? CANDF : CAND)[c.poste] }),
-    el('div', { className: 'cause ' + c.st }, ...kids),
-    el('dl', { className: 'facts' }, fact('Parti', c.parti), ...(c.sigle ? [fact('Sigle', c.sigle)] : []), fact('Département', c.dep ? title(c.dep) : 'Tout le pays'), ...(c.circ ? [fact('Circonscription', title(c.circ))] : []), fact('Sexe', f ? 'Femme' : 'Homme')), act);
-  $('#fiche').showModal();
+    preuve(SENS[c.st][2], c), el('div', { className: 'cause ' + c.st }, ...kids),
+    el('dl', { className: 'facts' }, fact('Parti', c.parti), ...(c.sigle ? [fact('Sigle', c.sigle)] : []), fact('Département', c.dep ? title(c.dep) : 'Tout le pays'), ...(c.circ ? [fact('Circonscription', title(c.circ))] : []), fact('Sexe', f ? 'Femme' : 'Homme')), act, ...(view.length > 1 && pos >= 0 ? [el('div', { className: 'nav-f' }, va('Précédent', -1), va('Suivant', 1))] : []));
+  $('#fiche-body').parentElement.scrollTop = 0; if (!$('#fiche').open) $('#fiche').showModal();
 }
 function renderDeps() {
+  const n = enAvant(), src = n ? POINTS : ALL;
+  $('#deps-txt').textContent = `${n ? 'En Avant pour Haïti, ' : ''}Sénat et députation. Choisissez un département pour filtrer la recherche.`;
   $('#deps').replaceChildren(...DEPS.map(d => {
-    const l = ALL.filter(c => c.dep === d), n = s => l.filter(c => c.st === s).length;
+    const l = src.filter(c => c.dep === d), n = s => l.filter(c => c.st === s).length;
     const bar = el('span', { className: 'bar' }, ...['A', 'B', 'C'].filter(n).map(s => { const i = el('i', { className: s, title: `${STAT[s]} : ${n(s)}` }); i.style.flex = n(s); return i; }));
     bar.setAttribute('aria-hidden', 'true');
-    return el('button', { type: 'button', className: 'dep', onclick: () => { clear(); state.dep.add(d); render(); $('#resultats').scrollIntoView(); } },
+    return el('button', { type: 'button', className: 'dep', onclick: () => { const g = enAvant(); clear(); if (g) state.parti.add(EA); state.dep.add(d); render(); $('#resultats').scrollIntoView(); } },
       el('b', { textContent: title(d) }), bar, el('small', { textContent: `${n('A')} agréés sur ${l.length} inscrits` }));
   }));
 }
@@ -177,6 +248,7 @@ function saveUrl() {
   const p = new URLSearchParams();
   if (state.q.trim()) p.set('q', state.q.trim()); if (state.st) p.set('statut', state.st); if (state.tri !== 'lieu') p.set('tri', state.tri);
   for (const f of FACETS) for (const v of state[f.k]) p.append(f.k, v);
+  if (fid) p.set('fiche', fid);
   history.replaceState(null, '', (p.size ? '?' + p : location.pathname) + location.hash);
 }
 function loadUrl() {
@@ -207,17 +279,25 @@ async function start() {
     c._s = c.nom + ' ' + c.prenom; c._n = norm(c._s).split(' ');
     c._t = ' ' + norm([c.prenom, c.nom, c.dep, c.circ, c.com.join(' '), c.parti, c.sigle, c.sigle.replace(/\./g, '')].join(' '));
   }
-  $('#n-total').textContent = 'les ' + nf.format(ALL.length);
-  buildFacets(); loadUrl(); renderDeps(); render();
+  buildFacets(); buildPoints(); loadUrl(); render();
+  const f0 = ALL.find(c => c.id === new URLSearchParams(FICHE).get('fiche')); if (f0) openFiche(f0);
+  $('#fiche').addEventListener('close', () => { fid = ''; saveUrl(); });
+  $('#chercher').onclick = () => { $('#recherche').scrollIntoView(); $('#q').focus({ preventScroll: true }); $('#q').select(); };
+  $('#q').addEventListener('input', suggest); $('#q').addEventListener('focus', suggest); $('#q').addEventListener('blur', closeSugg);
   let t; $('#q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { state.q = e.target.value; render(); }, 90); });
-  $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') $('#resultats').scrollIntoView(); });
+  $('#q').addEventListener('keydown', e => { 
+    if (e.key === 'ArrowDown') { e.preventDefault(); move(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+    else if (e.key === 'Escape' && !$('#sugg').hidden) { e.preventDefault(); closeSugg(); }
+    else if (e.key === 'Enter') { if (sel >= 0) choose(sel); else { closeSugg(); $('#resultats').scrollIntoView(); } } });
   $('#tri').onchange = e => { state.tri = e.target.value; render(); };
   $('#more').onclick = () => { shown += 60; render(true); };
+  document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => vue(b.dataset.vue))); $('#imp').onclick = () => print();
   $('#reset').onclick = reset; $('#csv').onclick = csv;
   $('#share').onclick = () => navigator.clipboard.writeText(location.href).then(() => toast('Lien copié'), () => toast('Copiez l\'adresse affichée dans le navigateur'));
   $('.open-filters').onclick = () => filters(true); $('.close-filters').onclick = $('.apply').onclick = () => filters(false);
   $('#fiche').addEventListener('click', e => { if (e.target === $('#fiche')) $('#fiche').close(); });
   document.addEventListener('keydown', e => {
+    const nv = $('#fiche').open && $('.nav-f')?.children; if (nv && e.key === 'ArrowLeft') nv[0].click(); if (nv && e.key === 'ArrowRight') nv[1].click();
     if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('#q').focus(); }
     if (e.key === 'Escape' && $('#filtres').classList.contains('open')) filters(false);
   });
