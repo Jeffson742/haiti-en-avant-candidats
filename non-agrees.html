@@ -3,69 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>En Avant pour Haïti : candidats absents de la liste du CEP</title>
+<title>En Avant pour Haïti : agréés, non agréés, pas trouvés</title>
+<meta name="description" content="Le statut de chaque candidat d'En Avant pour Haïti sur la liste préliminaire du CEP.">
 <meta name="theme-color" content="#071229">
 <link rel="stylesheet" href="styles.css">
-<style>
-.hero{padding-block:26px 34px}.hero h1{font-size:clamp(1.9rem,4.4vw,3rem)}
-.outils{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 18px;align-items:center}
-.outils input,.outils select,.outils button{height:42px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:0 13px;font-size:.95rem}
-.outils input{flex:1 1 260px;min-width:0}.outils button:hover{border-color:var(--blue)}
-.delai{border-left:0;background:var(--Bbg);border-radius:var(--r);padding:16px 20px;margin-top:28px}.delai h2{font-size:1.1rem;margin-bottom:4px}.delai p{max-width:85ch}
-.grp{margin:30px 0 10px;font-size:1.25rem}.grp small{color:var(--soft);font-weight:400;font-size:.95rem;margin-left:8px}
-.tbl{max-height:none}td:first-child{color:var(--soft);width:52px}td strong{font-weight:650}
-main{padding-bottom:56px}
-@media (max-width:620px){thead{display:none}tr{display:grid;grid-template-columns:36px 1fr;padding:11px 14px;border-bottom:1px solid var(--line)}tr:last-child{border:0}td{padding:0;border:0}td:nth-child(n+3){grid-column:2;color:var(--soft)}}
-@media print{.top{background:none;color:#000;border-color:#000}.top nav,.brand,.outils,footer{display:none}.lede{color:#333}.tbl{border:0}th{position:static}body{background:#fff;font-size:11pt}tr{break-inside:avoid}.delai{border:1px solid #999}}
-</style>
+<link rel="stylesheet" href="suivi.css">
 </head>
 <body>
 <header class="top">
   <div class="wrap top-row"><a class="brand" href="./">Élection <b>2027</b></a><nav><a href="./">Tous les candidats</a></nav></div>
-  <div class="wrap hero"><h1>En Avant pour Haïti : candidats non agréés</h1><p class="lede" id="resume">Chargement…</p></div>
+  <div class="wrap scene">
+    <div class="intro">
+      <h1>En Avant pour Haïti<br><span id="phrase">Chargement…</span></h1>
+      <p class="lede">Un point par candidat inscrit. Touchez un point pour voir qui c'est.</p>
+      <div id="tabs" class="tabs" role="group" aria-label="Choisir un statut"></div>
+    </div>
+    <div class="nuage"><div id="points" aria-hidden="true"></div><p id="bulle">&nbsp;</p></div>
+  </div>
 </header>
 <main class="wrap">
-  <section class="delai"><h2>Aucun motif publié</h2><p>Ces personnes sont inscrites, mais leur nom ne figure pas sur la liste préliminaire publiée par le CEP le 27 décembre 2026. Le CEP n'a donné aucune cause individuelle. La liste peut encore changer ; la liste définitive est attendue le 18 janvier 2027.</p></section>
-  <div class="outils">
-    <label class="sr" for="q">Chercher</label><input id="q" type="search" placeholder="Nom ou circonscription" autocomplete="off">
-    <label class="sr" for="poste">Poste</label><select id="poste"><option value="">Sénat et députation</option><option value="S">Sénat</option><option value="D">Députation</option></select>
-    <label class="sr" for="dep">Département</label><select id="dep"><option value="">Tous les départements</option></select>
-    <button id="csv" type="button">Exporter CSV</button><button type="button" onclick="print()">Imprimer</button>
+  <section class="sens" id="sens" aria-live="polite"></section>
+  <div class="barre">
+    <div class="champ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><label class="sr" for="q">Chercher un candidat</label><input id="q" type="search" placeholder="Nom ou circonscription" autocomplete="off" spellcheck="false"></div>
+    <label class="sr" for="poste">Poste</label><select id="poste"><option value="">Tous les postes</option><option value="P">Présidence</option><option value="S">Sénat</option><option value="D">Députation</option></select>
+    <button id="partager" type="button">Copier le lien</button><button id="csv" type="button">Exporter CSV</button><button id="imp" type="button">Imprimer</button>
   </div>
-  <div id="listes" aria-live="polite"></div>
+  <div id="deps" class="deps" role="group" aria-label="Filtrer par département"></div>
+  <p id="compte" class="compte" role="status"></p>
+  <ul id="cartes" class="cartes"></ul>
 </main>
-<footer><div class="wrap"><strong>Élection 2027</strong><span>Site sans lien avec le CEP. En cas de différence, la publication officielle fait foi.</span></div></footer>
-<script>
-'use strict';
-const $ = s => document.querySelector(s), el = (t, p = {}, ...k) => { const n = Object.assign(document.createElement(t), p); n.append(...k); return n; };
-const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const title = s => s.toLowerCase().replace(/(^|[\s\-\/('’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/-(Au|De|Du|Des|La|Le|À|L)(?=[-'])/g, x => x.toLowerCase());
-let NOUS = [], CAUSES = {}, vue = [];
-const cause = c => CAUSES[c.id]?.motif || 'Non publiée par le CEP';
-function rendre() {
-  const q = norm($('#q').value), p = $('#poste').value, d = $('#dep').value;
-  vue = NOUS.filter(c => (!p || c.poste === p) && (!d || c.dep === d) && q.split(' ').every(w => (' ' + norm(`${c.prenom} ${c.nom} ${c.circ} ${c.dep}`)).includes(' ' + w)));
-  $('#listes').replaceChildren(...[['S', 'Sénat'], ['D', 'Députation']].flatMap(([k, t]) => {
-    const l = vue.filter(c => c.poste === k); if (!l.length) return [];
-    return [el('h2', { className: 'grp' }, t, el('small', { textContent: `${l.length} candidat${l.length > 1 ? 's' : ''}` })),
-      el('div', { className: 'tbl' }, el('table', {}, el('thead', {}, el('tr', {}, ...['N°', 'Candidat', 'Département', ...(k === 'D' ? ['Circonscription'] : []), 'Cause'].map(x => el('th', { textContent: x })))),
-        el('tbody', {}, ...l.map(c => el('tr', {}, el('td', { textContent: c.n }), el('td', {}, el('strong', { textContent: `${title(c.prenom)} ${c.nom}` })), el('td', { textContent: title(c.dep) }), ...(k === 'D' ? [el('td', { textContent: title(c.circ) })] : []), el('td', { textContent: cause(c) }))))))];
-  }));
-  if (!vue.length) $('#listes').append(el('div', { className: 'empty' }, el('h2', { textContent: 'Aucun résultat' }), el('p', { textContent: 'Changez la recherche ou les filtres.' })));
-}
-$('#csv').onclick = () => {
-  const q = s => '"' + String(s).replace(/"/g, '""') + '"', r = [['N°', 'Nom', 'Prénom', 'Poste', 'Département', 'Circonscription', 'Cause'], ...vue.map(c => [c.n, c.nom, c.prenom, c.poste === 'S' ? 'Sénat' : 'Députation', c.dep, c.circ, cause(c)])];
-  const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + r.map(x => x.map(q).join(';')).join('\r\n')], { type: 'text/csv' })), download: 'en-avant-non-agrees.csv' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
-};
-const get = f => fetch(f).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
-Promise.all([get('data/candidats.json'), get('data/causes.json').catch(() => ({}))]).then(([d, k]) => {
-  CAUSES = k; const l = d.candidats.filter(c => c.sigle === 'EAPH' && c.st === 'B');
-  NOUS = [...l.filter(c => c.poste === 'S'), ...l.filter(c => c.poste === 'D'), ...l.filter(c => c.poste === 'P')].map((c, i) => ({ ...c, n: i + 1 }));
-  const n = p => NOUS.filter(c => c.poste === p).length;
-  $('#resume').textContent = `${NOUS.length} candidats d'En Avant sont inscrits mais absents de la liste préliminaire du CEP : ${n('S')} au Sénat et ${n('D')} à la députation.`;
-  $('#dep').append(...[...new Set(NOUS.map(c => c.dep))].sort().map(x => el('option', { value: x, textContent: title(x) })));
-  ['q', 'poste', 'dep'].forEach(i => $('#' + i).addEventListener('input', rendre)); rendre();
-}).catch(() => { $('#resume').textContent = 'Les données n\'ont pas pu être chargées. Rechargez la page.'; });
-</script>
+<footer><div class="wrap"><strong>Élection 2027</strong><span>Site sans lien avec le CEP. Liste préliminaire du 27 décembre 2026. En cas de différence, la publication officielle fait foi.</span></div></footer>
+<dialog id="fiche" aria-labelledby="f-nom"><div id="fiche-body"></div></dialog>
+<div id="toast" role="status"></div>
+<script src="suivi.js" defer></script>
 </body>
 </html>
