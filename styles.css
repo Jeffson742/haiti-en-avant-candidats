@@ -92,7 +92,7 @@ aside{display:none}aside.open{display:block;position:fixed;inset:0;z-index:10;ba
 aside.open .aside-head{align-items:center;gap:16px}aside.open .aside-head h2{flex:1}.close-filters{display:block;width:42px;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:1.3rem}
 aside.open .apply{display:block;position:fixed;left:20px;right:20px;bottom:18px;height:50px}
 .method{grid-template-columns:1fr}.opts{max-height:none}.opts label{padding-block:9px}}
-@media (max-width:620px){.wrap{width:calc(100% - 32px)}nav a:not(:last-child){display:none}.hero{padding-block:24px 22px}.searchbox kbd{display:none}.searchbox input{padding-right:14px;font-size:1rem}
+@media (max-width:620px){.wrap{width:calc(100% - 32px)}nav a:not([href='non-agrees.html'],[href='./']){display:none}.hero{padding-block:24px 22px}.searchbox kbd{display:none}.searchbox input{padding-right:14px;font-size:1rem}
 .row{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px}.row>span:nth-child(2){grid-column:1/-1;grid-row:2}
 .dep{grid-template-columns:1fr auto;gap:7px 12px}.dep .bar{grid-column:1/-1;grid-row:2}.status-tabs button{padding:7px 12px;font-size:.88rem}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
