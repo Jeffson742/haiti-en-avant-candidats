@@ -279,7 +279,7 @@ async function start() {
     c._s = c.nom + ' ' + c.prenom; c._n = norm(c._s).split(' ');
     c._t = ' ' + norm([c.prenom, c.nom, c.dep, c.circ, c.com.join(' '), c.parti, c.sigle, c.sigle.replace(/\./g, '')].join(' '));
   }
-  buildFacets(); buildPoints(); loadUrl(); render();
+  buildFacets(); buildPoints(); loadUrl(); render(); demarrerGraphes();
   const f0 = ALL.find(c => c.id === new URLSearchParams(FICHE).get('fiche')); if (f0) openFiche(f0);
   $('#fiche').addEventListener('close', () => { fid = ''; saveUrl(); });
   $('#chercher').onclick = () => { $('#recherche').scrollIntoView(); $('#q').focus({ preventScroll: true }); $('#q').select(); };

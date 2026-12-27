@@ -8,13 +8,14 @@
 <meta name="theme-color" content="#071229">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='16' fill='%23071229'/%3E%3Crect y='16' width='32' height='16' fill='%23ff6a2a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="graphes.css">
 </head>
 <body>
 <a class="skip" href="#resultats">Aller aux résultats</a>
 <header class="top">
   <div class="wrap top-row">
     <a class="brand" href="./">Élection <b>2027</b></a>
-    <nav aria-label="Sections"><a href="#recherche">Recherche</a><a href="#recherche" data-vue="nous">Candidats En Avant</a><a href="#departements">Départements</a><a href="#methode">Méthode</a></nav>
+    <nav aria-label="Sections"><a href="#recherche">Recherche</a><a href="#recherche" data-vue="nous">Candidats En Avant</a><a href="#graphes">Graphes</a><a href="#departements">Départements</a><a href="#methode">Méthode</a></nav>
   </div>
   <div class="wrap hero" id="recherche">
     <div class="hero-txt">
@@ -61,6 +62,17 @@
   </section>
 </main>
 
+<section class="wrap block" id="graphes">
+  <h2>Les partis en graphes</h2>
+  <p>Part des candidats agréés parmi ceux dont le statut est connu, et écart avec la moyenne de tous les partis (<span id="g-moy"></span>). Ces chiffres viennent de la liste du CEP du 27 décembre 2026 et ne mesurent pas les intentions de vote. Touchez un parti pour suivre sa courbe.</p>
+  <div id="valeurs" class="valeurs" role="group" aria-label="Choisir un parti"></div>
+  <div class="g-tete"><h3>Députés agréés à travers le pays</h3><label>Parti mis en avant<select id="g-parti"></select></label></div>
+  <div id="g-lecture"></div>
+  <div id="g-courbe"></div>
+  <div class="g-bas"><p id="g-note"></p><button id="g-voir" type="button"></button></div>
+  <details class="g-detail"><summary>Chiffres par département</summary><div class="tbl" tabindex="0" role="region" aria-label="Députés agréés par département"><table id="g-table"></table></div></details>
+</section>
+
 <section class="wrap block" id="departements">
   <h2>Par département</h2>
   <p id="deps-txt">Sénat et députation. Choisissez un département pour filtrer la recherche.</p>
@@ -83,6 +95,7 @@
 
 <dialog id="fiche" aria-labelledby="f-nom"><div id="fiche-body"></div></dialog>
 <div id="toast" role="status"></div>
+<script src="graphes.js" defer></script>
 <script src="app.js" defer></script>
 <noscript>Ce site a besoin de JavaScript pour la recherche.</noscript>
 </body>
