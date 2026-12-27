@@ -292,7 +292,7 @@ async function start() {
     else if (e.key === 'Enter') { if (sel >= 0) choose(sel); else { closeSugg(); $('#resultats').scrollIntoView(); } } });
   $('#tri').onchange = e => { state.tri = e.target.value; render(); };
   $('#more').onclick = () => { shown += 60; render(true); };
-  document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => vue(b.dataset.vue))); $('#imp').onclick = () => print();
+  document.querySelectorAll('[data-vue]').forEach(b => b.addEventListener('click', () => vue(b.dataset.vue))); $('#imp').onclick = imprimerListe;
   $('#reset').onclick = reset; $('#csv').onclick = csv;
   $('#share').onclick = () => navigator.clipboard.writeText(location.href).then(() => toast('Lien copié'), () => toast('Copiez l\'adresse affichée dans le navigateur'));
   $('.open-filters').onclick = () => filters(true); $('.close-filters').onclick = $('.apply').onclick = () => filters(false);

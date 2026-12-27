@@ -77,16 +77,31 @@ async function telecharger(quoi, bouton) {
   } catch (e) { console.error(e); toast('L\'image n\'a pas pu être créée'); }
   bouton.disabled = false;
 }
+function lancerImpression(z, sens, fin) {
+  $('#impression')?.remove(); z.prepend(el('style', { textContent: `@page{size:${sens};margin:10mm}` })); document.body.append(z); document.body.classList.add('imprime');
+  addEventListener('afterprint', () => setTimeout(() => { if (!z.isConnected) return; document.body.classList.remove('imprime'); z.remove(); fin?.(); }, 1000), { once: true });
+  window.print();
+}
+/* La liste imprimée contient tous les candidats trouvés, pas seulement ceux affichés à l'écran. */
+function imprimerListe() {
+  if (!view.length) return toast('Aucun candidat à imprimer');
+  const n = k => view.filter(c => c.st === k).length;
+  const choix = [state.st && `Statut ${STAT[state.st].toLowerCase()}`, ...[...$('#chips').children].map(b => b.textContent)].filter(Boolean);
+  lancerImpression(el('div', { id: 'impression', className: 'liste' },
+    el('h1', { textContent: enAvant() ? 'Liste des candidats : En Avant pour Haïti' : 'Liste des candidats' }),
+    el('p', { textContent: `${nf.format(view.length)} candidat${view.length > 1 ? 's' : ''} : ${nf.format(n('A'))} agréés, ${nf.format(n('B'))} non agréés, ${nf.format(n('C'))} pas trouvés.` }),
+    ...(choix.length ? [el('p', { textContent: 'Choix : ' + choix.join(' ; ') })] : []),
+    el('p', { className: 'src', textContent: 'Élection 2027. Source : liste préliminaire du CEP du 27 décembre 2026 et registre des inscrits. « Non agréé » vient d\'une comparaison, pas d\'une liste officielle de rejets. « Pas trouvé » : la liste du lieu n\'est pas publiée.' }),
+    el('table', {}, el('thead', {}, el('tr', {}, ...['N°', 'Nom et prénom', 'Poste', 'Lieu', 'Parti', 'Statut'].map(t => el('th', { textContent: t })))),
+      el('tbody', {}, ...view.map((c, i) => el('tr', {}, ...[i + 1, `${c.nom} ${c.prenom}`, POSTE[c.poste], c.circ ? `${title(c.circ)}, ${title(c.dep)}` : c.dep ? title(c.dep) : 'Tout le pays', c.sigle || c.parti, STAT[c.st] + (c.sexe === 'F' && c.st !== 'C' ? 'e' : '')].map((t, k) => el('td', { textContent: t, className: k === 5 ? 'st' + c.st : '' }))))))), 'portrait');
+}
 /* Impression : seule l'image du segment part à l'imprimante, sur une page, dans le sens qui lui va. */
 async function imprimer(quoi, bouton) {
   bouton.disabled = true;
   try {
     await document.fonts?.ready; const c = IMAGES[quoi](), large = c.width / c.height > 1.35, b = await new Promise((ok, ko) => c.toBlob(x => x ? ok(x) : ko(Error('image vide')), 'image/png'));
-    $('#impression')?.remove();
-    const img = el('img', { src: URL.createObjectURL(b), alt: '' }), z = el('div', { id: 'impression', className: large ? 'large' : '' }, el('style', { textContent: `@page{size:${large ? 'landscape' : 'portrait'};margin:10mm}` }), img);
-    document.body.append(z); await img.decode(); document.body.classList.add('imprime');
-    addEventListener('afterprint', () => setTimeout(() => { document.body.classList.remove('imprime'); z.remove(); URL.revokeObjectURL(img.src); }, 1000), { once: true });
-    window.print();
+    const img = el('img', { src: URL.createObjectURL(b), alt: '' }); await img.decode();
+    lancerImpression(el('div', { id: 'impression', className: large ? 'large' : '' }, img), large ? 'landscape' : 'portrait', () => URL.revokeObjectURL(img.src));
   } catch (e) { console.error(e); document.body.classList.remove('imprime'); $('#impression')?.remove(); toast('L\'impression n\'a pas pu être lancée'); }
   bouton.disabled = false;
 }
