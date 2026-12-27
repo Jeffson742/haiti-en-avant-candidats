@@ -10,7 +10,7 @@ const STAT = { A: 'Agréé', B: 'Absent de la liste', C: 'Liste non publiée' };
 const SEXE = { M: 'Hommes', F: 'Femmes' };
 const DEPS = ['OUEST', 'SUD-EST', 'NORD', 'NORD-EST', 'ARTIBONITE', 'CENTRE', 'SUD', "GRAND'ANSE", 'NORD-OUEST', 'NIPPES'];
 const PDF = { D: 'https://cephaiti.ht/wp-content/uploads/2026/12/Depute-2027-Preliminaire.pdf', X: 'https://cephaiti.ht/wp-content/uploads/2026/12/NOTE-130-LISTE-PRELIMINAIRE.pdf' };
-const title = s => s.toLowerCase().replace(/(^|[\s\-\/('’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Du|Des)(?= )/g, x => x.toLowerCase());
+const title = s => s.toLowerCase().replace(/(^|[\s\-\/('’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/-(Au|De|Du|Des|La|Le|À|L)(?=[-'])/g, x => x.toLowerCase()).replace(/ (De|Du|Des)(?= )/g, x => x.toLowerCase());
 const stat = c => c.st === 'A' && c.sexe === 'F' ? 'Agréée' : c.st === 'B' && c.sexe === 'F' ? 'Absente de la liste' : STAT[c.st];
 
 const FACETS = [
