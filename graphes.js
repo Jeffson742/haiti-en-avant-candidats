@@ -21,15 +21,18 @@ function preparerGraphes() {
   }).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'));
 }
 const dernier = p => p.y[p.y.length - 1];
-function choisirParti(id, voir) { GR.sel = id; $('#g-parti').value = id; fiches(); courbe(); if (voir) $('#g-courbe').scrollIntoView({ block: 'nearest' }); }
+function choisirParti(id, voir) { GR.sel = id; $('#g-parti').value = id; fiches(); courbe(); if (voir) $('#g-haut').scrollIntoView(); }
 
 function fiches() {
-  const l = GR.partis.slice(0, 8), s = GR.partis.find(p => p.id === GR.sel); if (!l.includes(s)) l[7] = s;
+  const w = norm($('#g-q').value).split(' '), t = $('#g-tri').value, l = GR.partis.filter(p => w.every(x => (' ' + norm(p.nom + ' ' + p.id)).includes(' ' + x)));
+  if (t === 'nom') l.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); else l.sort((a, b) => (b[t] ?? -1) - (a[t] ?? -1) || b.n - a.n);
+  const ind = GR.partis.filter(p => /individuelle/i.test(p.id)).length;
+  $('#g-nb').textContent = l.length === GR.partis.length ? `${l.length - ind} partis${ind ? ` et ${ind} candidature${ind > 1 ? 's' : ''} individuelle${ind > 1 ? 's' : ''}` : ''}` : l.length ? `${l.length} résultat${l.length > 1 ? 's' : ''} sur ${GR.partis.length}` : 'Aucun parti trouvé';
   $('#valeurs').replaceChildren(...l.map(p => {
     const d = p.v === null ? null : p.v - GR.moy, m = Math.max(1, dernier(p)), g = trace(p.y, i => i / (p.y.length - 1) * 224, v => 60 - v / m * 54);
-    const b = el('button', { type: 'button', className: 'valeur ' + (d >= 0 ? 'haut' : 'bas'), onclick: () => { choisirParti(p.id, true); $('#valeurs [aria-pressed=true]').focus({ preventScroll: true }); } },
-      el('b', { textContent: p.nom, title: p.id }), el('strong', { textContent: p.v === null ? 'Inconnue' : dec(p.v) + ' %' }),
-      el('em', { textContent: d === null ? '' : `${d >= 0 ? '▲ +' : '▼ −'}${dec(d)} points` }), el('small', { textContent: `${p.a} agréé${p.a > 1 ? 's' : ''} sur ${p.n} inscrits` }));
+    const b = el('button', { type: 'button', className: 'valeur' + (d === null ? ' neutre' : d < 0 ? ' bas' : ''), onclick: () => { choisirParti(p.id, true); $('#valeurs [aria-pressed=true]').focus({ preventScroll: true }); } },
+      el('b', { textContent: p.nom, title: p.id }), el('small', { className: 'long', textContent: p.nom === p.id ? '\u00a0' : p.id, title: p.id }), el('strong', { textContent: p.v === null ? 'Inconnue' : dec(p.v) + ' %' }),
+      el('em', { textContent: d === null ? '' : `${d >= 0 ? '▲ +' : '▼ −'}${dec(d)} points` }), el('small', { textContent: `${p.a} agréé${p.a > 1 ? 's' : ''} sur ${p.n} inscrit${p.n > 1 ? 's' : ''}` }));
     b.append(svg('svg', { viewBox: '0 0 224 62', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, svg('path', { d: g + 'L224 62L0 62Z', class: 'aire' }), svg('path', { d: g, class: 'trait', 'vector-effect': 'non-scaling-stroke' })));
     b.setAttribute('aria-pressed', p.id === GR.sel); return b;
   }));
@@ -41,7 +44,7 @@ function lireCourbe(l) {
 function courbe() {
   const box = $('#g-courbe'), W = box.clientWidth, petit = W < 620; if (!W) return;
   const l = GR.partis.slice(0, 7), s = GR.partis.find(p => p.id === GR.sel); if (!l.includes(s)) l.push(s);
-  const H = petit ? 370 : 480, L = 30, R = petit ? 82 : 158, B = petit ? 70 : 34, n = GR.codes.length, m = Math.ceil(Math.max(...l.map(dernier)) / 10) * 10, X = i => L + i / (n - 1) * (W - L - R), Y = v => 10 + (H - B - 10) * (1 - v / m);
+  const H = petit ? 370 : 480, L = 30, R = petit ? 82 : 178, B = petit ? 70 : 34, n = GR.codes.length, m = Math.ceil(Math.max(...l.map(dernier)) / 10) * 10, X = i => L + i / (n - 1) * (W - L - R), Y = v => 10 + (H - B - 10) * (1 - v / m);
   const g = svg('svg', { width: W, height: H, tabindex: 0, role: 'img', 'aria-label': `Députés agréés additionnés par circonscription. ${l.map(p => p.nom + ' ' + dernier(p)).join(', ')}. Flèches gauche et droite pour parcourir.` });
   for (let v = 0; v <= m; v += petit ? 20 : 10) g.append(svg('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'gr' }), svg('text', { x: L - 7, y: Y(v) + 4, 'text-anchor': 'end' }, v));
   for (const d of DEPS) {
@@ -54,7 +57,7 @@ function courbe() {
   /* Étiquettes de fin écartées d'au moins 18 px, sans sortir du cadre. */
   const e = [...l].sort((a, b) => dernier(b) - dernier(a)).map(p => ({ p, y: Y(dernier(p)) + 5 }));
   e.forEach((o, i) => { if (i) o.y = Math.max(o.y, e[i - 1].y + 18); }); for (let i = e.length - 1, max = H - B; i >= 0; i--, max -= 18) e[i].y = Math.min(e[i].y, max);
-  for (const o of e) { const c = petit ? 7 : 15, t = o.p.nom.length > c ? o.p.nom.slice(0, c - 1) + '…' : o.p.nom; g.append(svg('text', { x: W - R + 9, y: o.y, class: 'fin' + (o.p === s ? ' moi' : '') }, `${t} ${dernier(o.p)}`)); }
+  for (const o of e) { const c = petit ? 7 : 16, t = o.p.nom.length > c ? o.p.nom.slice(0, petit ? 6 : 11) + '…' : o.p.nom; g.append(svg('text', { x: W - R + 9, y: o.y, class: 'fin' + (o.p === s ? ' moi' : '') }, `${t} ${dernier(o.p)}`)); }
   const cur = svg('g', { class: 'cur', visibility: 'hidden' }, svg('line', { y1: 10, y2: H - B }), ...l.map(p => svg('circle', { r: p === s ? 5.5 : 3.5, class: p === s ? 'moi' : '' }))); g.append(cur);
   const aller = i => {
     GR.i = i; cur.setAttribute('visibility', i === null ? 'hidden' : 'visible'); lireCourbe(l); if (i === null) return;
@@ -64,7 +67,7 @@ function courbe() {
   g.addEventListener('pointermove', suivre); g.addEventListener('pointerdown', suivre); g.addEventListener('pointerleave', v => { if (v.pointerType === 'mouse') aller(null); }); g.addEventListener('blur', () => aller(null));
   g.addEventListener('keydown', v => { const d = { ArrowLeft: -1, ArrowRight: 1 }[v.key]; if (d) { v.preventDefault(); aller(Math.max(0, Math.min(n - 1, (GR.i ?? (d > 0 ? -1 : n)) + d))); } });
   box.replaceChildren(g); aller(null);
-  $('#g-voir').textContent = `Voir les ${s.n} candidats de ${s.nom}`;
+  $('#g-voir').textContent = s.n > 1 ? `Voir les ${s.n} candidats de ${s.nom}` : 'Voir ce candidat';
   const cumul = (p, d) => p.y.reduce((t, v, i) => t + (GR.codes[i].dep === d ? v - (i ? p.y[i - 1] : 0) : 0), 0);
   $('#g-table').replaceChildren(el('thead', {}, el('tr', {}, el('th', { textContent: 'Parti' }), ...DEPS.map(d => el('th', { className: 'num', textContent: title(d) })), el('th', { className: 'num', textContent: 'Total' }))), el('tbody', {}, ...l.map(p => el('tr', {}, el('td', { textContent: p.nom }), ...DEPS.map(d => el('td', { className: 'num', textContent: cumul(p, d) })), el('td', { className: 'num', textContent: dernier(p) })))));
 }
@@ -76,6 +79,7 @@ function demarrerGraphes() {
   $('#g-parti').append(...[...GR.partis].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(p => el('option', { value: p.id, textContent: p.nom === p.id ? p.nom : `${p.nom}, ${p.id}` })));
   $('#g-parti').onchange = e => choisirParti(e.target.value);
   $('#g-voir').onclick = () => { clear(); state.parti.add(GR.sel); render(); $('#resultats').scrollIntoView(); };
+  $('#g-q').oninput = $('#g-tri').onchange = fiches;
   choisirParti(EA);
   let w = $('#g-courbe').clientWidth; new ResizeObserver(() => { const n = $('#g-courbe').clientWidth; if (n && n !== w) { w = n; courbe(); } }).observe($('#g-courbe'));
 }
