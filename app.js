@@ -9,13 +9,15 @@ const CANDF = { P: 'Candidate à la présidence', S: 'Candidate au Sénat', D: '
 const STAT = { A: 'Agréé', B: 'Non agréé', C: 'Pas trouvé' };
 const SEXE = { M: 'Hommes', F: 'Femmes' };
 const DEPS = ['OUEST', 'SUD-EST', 'NORD', 'NORD-EST', 'ARTIBONITE', 'CENTRE', 'SUD', "GRAND'ANSE", 'NORD-OUEST', 'NIPPES'];
-const PDF = { D: 'https://cephaiti.ht/wp-content/uploads/2026/12/Depute-2027-Preliminaire.pdf', X: 'https://cephaiti.ht/wp-content/uploads/2026/12/NOTE-130-LISTE-PRELIMINAIRE.pdf' };
+const PDF = { D: 'https://cephaiti.ht/wp-content/uploads/2026/12/Depute-2027-Preliminaire.pdf', X: 'https://cephaiti.ht/wp-content/uploads/2026/12/NOTE-130-LISTE-PRELIMINAIRE.pdf', 133: 'https://cephaiti.ht/wp-content/uploads/2026/12/LISTE-19-CIRCONSCRIPTIONS-298-DEC-1.pdf', AR: 'https://cephaiti.ht/wp-content/uploads/2026/12/LISTE-PARTIELLE-ANSE-ROUGE.pdf', 134: 'https://cephaiti.ht/wp-content/uploads/2026/12/NOTE-134-LISTE-COMPLEMENTAIRE.pdf' };
+const LISTE = { D: 'la liste préliminaire du CEP du 27 décembre 2026', X: 'la liste préliminaire du CEP du 27 décembre 2026', 133: 'la liste des 19 circonscriptions ajoutées par le CEP le 29 décembre 2026', AR: 'la liste d\'Anse-Rouge ajoutée par le CEP le 30 décembre 2026', 134: 'la liste complémentaire du CEP du 31 décembre 2026' };
 const title = s => s.toLowerCase().replace(/(^|[\s\-\/('’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/-(Au|De|Du|Des|La|Le|À|L)(?=[-'])/g, x => x.toLowerCase()).replace(/ (De|Du|Des)(?= )/g, x => x.toLowerCase());
 const stat = c => STAT[c.st] + (c.sexe === 'F' ? 'e' : '');
 const EA = 'En Avant pour Haïti';
+const inconnus = () => ALL.some(c => c.st === 'C');
 const enAvant = () => state.parti.size === 1 && state.parti.has(EA);
 const SENS = {
-  A: ['Agréé : le nom est sur la liste', 'La liste préliminaire du CEP du 27 décembre 2026 peut encore changer après les contestations.', ['oui', 'oui', 'oui']],
+  A: ['Agréé : le nom est sur la liste', 'Les listes préliminaires du CEP, publiées du 27 au 31 décembre 2026, peuvent encore changer après les contestations.', ['oui', 'oui', 'oui']],
   B: ['Non agréé : la liste est publiée, le nom n\'y est pas', 'Le CEP n\'a donné aucun motif individuel. La liste définitive est attendue le 18 janvier 2027.', ['oui', 'oui', 'non']],
   C: ['Pas trouvé : la liste n\'est pas publiée', 'Le PDF des députés ne contient pas la page de ces circonscriptions. On ne sait donc pas si ces candidats sont agréés.', ['oui', 'non', 'inc']],
 };
@@ -121,7 +123,7 @@ function renderVue() {
   document.querySelectorAll('.vues button').forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === (n ? 'nous' : 'tous')));
   $('#recherche').classList.toggle('duo', n); $('#nuage').hidden = !n;
   $('#titre').textContent = n ? `${k('A')} agréés sur ${POINTS.length} inscrits` : 'Qui est candidat en 2027\u00a0?';
-  $('#lede').textContent = n ? `En Avant pour Haïti compte aussi ${k('B')} candidats non agréés et ${k('C')} pas trouvés, car leur liste n'est pas publiée.` : `Présidence, Sénat et députation : cherchez parmi les ${nf.format(ALL.length)} inscrits et voyez qui figure sur la liste préliminaire du CEP.`;
+  $('#lede').textContent = n ? `Les ${k('B')} autres ne figurent pas sur les listes publiées par le CEP du 27 au 31 décembre 2026.` : `Présidence, Sénat et députation : cherchez parmi les ${nf.format(ALL.length)} inscrits et voyez qui figure sur les listes préliminaires du CEP, à jour au 31 décembre 2026.`;
   if (n) { const s = new Set(view); [...$('#points').children].forEach((b, i) => b.classList.toggle('off', !s.has(POINTS[i]))); }
 }
 function buildPoints() {
@@ -131,7 +133,7 @@ function buildPoints() {
 }
 function renderTabs(base) {
   const b = base.filter(c => pass(c, 'st'));
-  $('#tabs').replaceChildren(...[['', 'Tous'], ['A', 'Agréés'], ['B', 'Non agréés'], ['C', 'Pas trouvés']].map(([v, t]) => {
+  $('#tabs').replaceChildren(...[['', 'Tous'], ['A', 'Agréés'], ['B', 'Non agréés'], ['C', 'Pas trouvés']].filter(([v]) => v !== 'C' || inconnus()).map(([v, t]) => {
     const x = el('button', { type: 'button', onclick: () => fluid(() => { state.st = v; render(); $(`#tabs [data-k="st${v}"]`).focus({ preventScroll: true }); }) }, t, el('b', { textContent: nf.format(v ? b.filter(c => c.st === v).length : b.length) }));
     x.dataset.k = 'st' + v; x.setAttribute('aria-pressed', state.st === v); return x;
   }));
@@ -210,16 +212,16 @@ function openFiche(c) {
   fid = c.id; saveUrl();
   const cause = CAUSES[c.id], f = c.sexe === 'F', kids = [], pos = view.indexOf(c);
   const va = (t, d) => el('button', { type: 'button', textContent: t, onclick: () => openFiche(view[(pos + d + view.length) % view.length]) });
-  if (c.st === 'A') kids.push(el('h3', { textContent: stat(c) }), el('p', { textContent: `Sur la liste préliminaire du CEP du 27 décembre 2026, page ${c.page}.` }));
+  if (c.st === 'A') kids.push(el('h3', { textContent: stat(c) }), el('p', { textContent: `Sur ${LISTE[c.src]}, page ${c.page}.${c.lieuCep ? ` Cette liste indique ${c.lieuCep}, le registre des inscrits indique ${title(c.circ)}.` : ''}` }));
   else if (c.st === 'B') {
     kids.push(el('h3', { textContent: 'Cause : ' + (cause?.motif || 'non publiée par le CEP') }));
     if (cause?.source) kids.push(el('p', {}, el('a', { href: /^https:\/\//.test(cause.source) ? cause.source : '#', textContent: 'Voir la source officielle' })));
-    kids.push(el('p', { textContent: `${f ? 'Cette candidate est inscrite' : 'Ce candidat est inscrit'}, mais son nom ne figure pas sur la liste préliminaire des agréés. La liste définitive est attendue le 18 janvier 2027.` }));
+    kids.push(el('p', { textContent: `${f ? 'Cette candidate est inscrite' : 'Ce candidat est inscrit'}, mais son nom ne figure pas sur les listes d'agréés publiées du 27 au 31 décembre 2026. La liste définitive est attendue le 18 janvier 2027.` }));
   } else kids.push(el('h3', { textContent: 'Pas trouvé : statut inconnu' }), el('p', { textContent: `Le CEP n'a pas publié la liste des agréés pour ${title(c.circ)}. ${f ? 'Cette candidate est inscrite' : 'Ce candidat est inscrit'}, sans autre information.` }));
   const fact = (t, v) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v }));
   const go = (t, fn) => el('button', { type: 'button', className: 'link', textContent: t, onclick: () => { $('#fiche').close(); clear(); fn(); render(); $('#resultats').scrollIntoView(); } });
   const act = el('div', { className: 'f-act' });
-  if (c.page) act.append(el('a', { href: (c.poste === 'D' ? PDF.D : PDF.X) + '#page=' + c.page, target: '_blank', rel: 'noopener', textContent: `Vérifier dans le PDF du CEP, page ${c.page}` }));
+  if (c.page) act.append(el('a', { href: PDF[c.src] + '#page=' + c.page, target: '_blank', rel: 'noopener', textContent: `Vérifier dans le PDF du CEP, page ${c.page}` }));
   if (c.poste === 'D') act.append(go(`Tous les inscrits de ${title(c.circ)}`, () => { state.poste.add('D'); state.dep.add(c.dep); comOf(c).forEach(v => state.com.add(v)); }));
   act.append(go(`Tous les candidats : ${c.sigle || c.parti}`, () => state.parti.add(c.parti)));
   $('#fiche-body').replaceChildren(
@@ -253,7 +255,7 @@ function saveUrl() {
 }
 function loadUrl() {
   const p = new URLSearchParams(location.search);
-  state.q = p.get('q') || ''; if (STAT[p.get('statut')]) state.st = p.get('statut');
+  state.q = p.get('q') || ''; if (STAT[p.get('statut')] && (p.get('statut') !== 'C' || inconnus())) state.st = p.get('statut');
   if (['nom', 'parti', 'statut'].includes(p.get('tri'))) state.tri = p.get('tri');
   for (const f of FACETS) { const ok = new Set(ALL.flatMap(f.get)); p.getAll(f.k).filter(v => ok.has(v)).forEach(v => state[f.k].add(v)); }
   $('#q').value = state.q; $('#tri').value = state.tri;

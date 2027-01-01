@@ -92,7 +92,7 @@ function courbe() {
 function demarrerGraphes() {
   preparerGraphes();
   const x = GR.codes.filter(o => !o.pub).length;
-  $('#g-note').textContent = `La courbe avance d'un département à l'autre, pas dans le temps : le CEP n'a publié qu'une liste. Elle reste plate dans ${x} circonscriptions, car leur liste n'est pas publiée.`;
+  $('#g-note').textContent = `La courbe avance d'un département à l'autre, pas dans le temps : elle additionne les listes du CEP publiées du 27 au 31 décembre 2026.${x ? ` Elle reste plate dans ${x} circonscriptions, car leur liste n'est pas publiée.` : ''}`;
   $('#g-lire').textContent = LIRE;
   $('#g-moy').textContent = dec(GR.moy) + ' %';
   $('#g-parti').append(...[...GR.partis].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(p => el('option', { value: p.id, textContent: p.nom === p.id ? p.nom : `${p.nom}, ${p.id}` })));

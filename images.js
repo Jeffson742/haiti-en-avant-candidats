@@ -12,7 +12,7 @@ function toile(W, H, titre, sous) {
   t(titre, 50, 66, { s: 34, w: 700 });
   g.font = `400 18px ${fam}`; let l = '', y = 98; for (const m of sous.split(' ')) { if (g.measureText(l + m).width > W - 100) { t(l, 50, y, { s: 18, c: IM.soft }); y += 26; l = ''; } l += m + ' '; } t(l, 50, y, { s: 18, c: IM.soft });
   g.fillStyle = IM.line; g.fillRect(50, H - 54, W - 100, 1);
-  t('Élection 2027', 50, H - 24, { s: 15, w: 700 }); t('Source : liste préliminaire du CEP du 27 décembre 2026 et registre des inscrits. Site sans lien avec le CEP.', W - 50, H - 24, { s: 15, c: IM.soft, a: 'right' });
+  t('Élection 2027', 50, H - 24, { s: 15, w: 700 }); t('Source : listes préliminaires du CEP du 27 au 31 décembre 2026 et registre des inscrits. Site sans lien avec le CEP.', W - 50, H - 24, { s: 15, c: IM.soft, a: 'right' });
   const trait = (x1, y1, x2, y2, c = IM.line, w = 1) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
   const boite = (x, y, w, h, r, f, s, e = 1) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = e; g.stroke(); } };
   return { c, g, t, trait, boite, haut: y + 30 };
@@ -20,7 +20,7 @@ function toile(W, H, titre, sous) {
 const IMAGES = {
   partis() {
     const l = listePartis(), W = 1600, w = 240, h = 176, n = 6, H = 150 + Math.ceil(l.length / n) * (h + 12) + 76;
-    const o = toile(W, H, 'Les partis en graphes', `Part des candidats agréés parmi ceux dont le statut est connu, et écart avec la moyenne (${dec(GR.moy)} %). Ces chiffres ne mesurent pas les intentions de vote.`);
+    const o = toile(W, H, 'Les partis en graphes', `Part des candidats agréés parmi ses inscrits, et écart avec la moyenne (${dec(GR.moy)} %). Ces chiffres ne mesurent pas les intentions de vote.`);
     l.forEach((p, i) => {
       const x = 50 + i % n * (w + 12), y = o.haut + Math.floor(i / n) * (h + 12), d = p.v === null ? null : p.v - GR.moy, bas = d < 0, m = Math.max(1, dernier(p)), s = p.id === GR.sel;
       o.boite(x, y, w, h, 10, '#fff', s ? IM.or : IM.line, s ? 2.5 : 1);
@@ -58,8 +58,8 @@ const IMAGES = {
     return o.c;
   },
   departements() {
-    const n = enAvant(), src = n ? POINTS : ALL, W = 1600, o = toile(W, 850, 'Candidats par département' + (n ? ' : En Avant pour Haïti' : ''), `Sénat et députation${n ? '' : ', tous les partis'}. Chaque barre montre la part des agréés, des non agréés et des pas trouvés, c'est-à-dire ceux dont la liste n'est pas publiée.`);
-    let x = 50; const y0 = o.haut + 12; for (const [k, t] of [['A', 'Agréés'], ['B', 'Non agréés'], ['C', 'Pas trouvés']]) { o.boite(x, y0 - 13, 15, 15, 3, IM[k]); o.t(t, x + 23, y0, { s: 16 }); x += 150; }
+    const n = enAvant(), src = n ? POINTS : ALL, W = 1600, o = toile(W, 850, 'Candidats par département' + (n ? ' : En Avant pour Haïti' : ''), `Sénat et députation${n ? '' : ', tous les partis'}. Chaque barre montre la part des agréés et des non agréés.`);
+    let x = 50; const y0 = o.haut + 12; for (const [k, t] of [['A', 'Agréés'], ['B', 'Non agréés'], ...(inconnus() ? [['C', 'Pas trouvés']] : [])]) { o.boite(x, y0 - 13, 15, 15, 3, IM[k]); o.t(t, x + 23, y0, { s: 16 }); x += 150; }
     DEPS.forEach((d, i) => {
       const l = src.filter(c => c.dep === d), y = y0 + 32 + i * 56, w = 1040; let x = 210; o.t(title(d), 50, y + 24, { s: 18, w: 700 });
       for (const k of 'ABC') { const v = l.filter(c => c.st === k).length, q = v / l.length * w; if (!v) continue; o.boite(x, y, Math.max(2, q - 3), 36, 4, IM[k]); if (q > 34) o.t(v, x + 11, y + 24, { s: 16, w: 700, c: k === 'A' || k === 'C' ? '#071229' : '#fff' }); x += q; }
@@ -89,9 +89,9 @@ function imprimerListe() {
   const choix = [state.st && `Statut ${STAT[state.st].toLowerCase()}`, ...[...$('#chips').children].map(b => b.textContent)].filter(Boolean);
   lancerImpression(el('div', { id: 'impression', className: 'liste' },
     el('h1', { textContent: enAvant() ? 'Liste des candidats : En Avant pour Haïti' : 'Liste des candidats' }),
-    el('p', { textContent: `${nf.format(view.length)} candidat${view.length > 1 ? 's' : ''} : ${nf.format(n('A'))} agréés, ${nf.format(n('B'))} non agréés, ${nf.format(n('C'))} pas trouvés.` }),
+    el('p', { textContent: `${nf.format(view.length)} candidat${view.length > 1 ? 's' : ''} : ${nf.format(n('A'))} agréés, ${nf.format(n('B'))} non agréés${n('C') ? `, ${nf.format(n('C'))} pas trouvés` : ''}.` }),
     ...(choix.length ? [el('p', { textContent: 'Choix : ' + choix.join(' ; ') })] : []),
-    el('p', { className: 'src', textContent: 'Élection 2027. Source : liste préliminaire du CEP du 27 décembre 2026 et registre des inscrits. « Non agréé » vient d\'une comparaison, pas d\'une liste officielle de rejets. « Pas trouvé » : la liste du lieu n\'est pas publiée.' }),
+    el('p', { className: 'src', textContent: 'Élection 2027. Source : listes préliminaires du CEP du 27 au 31 décembre 2026 et registre des inscrits. « Non agréé » vient d\'une comparaison, pas d\'une liste officielle de rejets.' }),
     el('table', {}, el('thead', {}, el('tr', {}, ...['N°', 'Nom et prénom', 'Poste', 'Lieu', 'Parti', 'Statut'].map(t => el('th', { textContent: t })))),
       el('tbody', {}, ...view.map((c, i) => el('tr', {}, ...[i + 1, `${c.nom} ${c.prenom}`, POSTE[c.poste], c.circ ? `${title(c.circ)}, ${title(c.dep)}` : c.dep ? title(c.dep) : 'Tout le pays', c.sigle || c.parti, STAT[c.st] + (c.sexe === 'F' && c.st !== 'C' ? 'e' : '')].map((t, k) => el('td', { textContent: t, className: k === 5 ? 'st' + c.st : '' }))))))), 'portrait');
 }
